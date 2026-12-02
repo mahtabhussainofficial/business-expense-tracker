@@ -58,7 +58,7 @@
   </tr>
   <tr>
     <td><b>🔒 Secure Authentication</b></td>
-    <td>Session-based user sessions with salted SHA-256 password hashing via Werkzeug.</td>
+    <td>Database-backed user authorization, signed sessions, and password hashing via Werkzeug.</td>
   </tr>
   <tr>
     <td><b>📧 Automated Security Alerts</b></td>
@@ -122,15 +122,25 @@ cd business-expense-tracker</code></pre>
 <pre><code>pip install flask flask-sqlalchemy werkzeug</code></pre>
 
 <h3>3. Run the Application</h3>
-<pre><code>python flask_app.py</code></pre>
+<pre><code># Generate this once, then store it securely:
+python -c "import secrets; print(secrets.token_hex(32))"
+# Load the same saved value each time you start the app:
+$env:FLASK_SECRET_KEY = "paste-the-saved-64-character-value"
+$env:SMTP_SENDER_EMAIL = "your-sender@example.com"
+$env:SMTP_SENDER_PASSWORD = "your-smtp-app-password"
+python flask_app.py</code></pre>
 <p>App locally <code>http://127.0.0.1:5000</code> par run ho jayegi.</p>
 
 <hr />
 
 <h2 id="-security--smtp-alerts">🛡️ Security & SMTP Alerts</h2>
-<blockquote>
-  <p><b>Note:</b> Make sure to configure your environment variables or config file for SMTP server credentials to enable background security login alerts seamlessly.</p>
-</blockquote>
+<ul>
+  <li><code>FLASK_SECRET_KEY</code> is required and must contain at least 32 bytes. Keep it private and stable across restarts and application workers; changing it invalidates existing sessions. Do not generate a new key at every startup.</li>
+  <li><code>SMTP_SENDER_EMAIL</code> and <code>SMTP_SENDER_PASSWORD</code> are optional. Login alerts are skipped and logged when they are not configured. Never put SMTP credentials in source code.</li>
+  <li>Set <code>SESSION_COOKIE_SECURE=true</code> when serving the app over HTTPS. Leave it unset for local HTTP development.</li>
+  <li>All state-changing forms require CSRF tokens. User roles and company ownership are loaded from the database for each request.</li>
+  <li>If an SMTP credential was previously committed or shared, revoke it with the email provider and replace it before enabling alerts.</li>
+</ul>
 
 <hr />
 

@@ -26,7 +26,7 @@
         .btn-upgrade {
             display: inline-block; background: #e74c3c; color: white;
             padding: 12px 25px; text-decoration: none; border-radius: 6px;
-            font-weight: bold; font-size: 16px; transition: 0.3s;
+            border: 0; cursor: pointer; font-weight: bold; font-size: 16px; transition: 0.3s;
         }
         .btn-upgrade:hover { background: #c0392b; }
         .btn-back { display: block; text-align: center; margin-top: 30px; color: #7f8c8d; text-decoration: none; }
@@ -54,7 +54,12 @@
                 <li>Smart Recipe Costing Breakdown</li>
             </ul>
             
-            <a href="/activate_restaurant" class="btn-upgrade">Activate Restaurant Mode</a>
+            {% if current_user.role == 'admin' %}
+            <form action="/activate_restaurant" method="POST">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn-upgrade">Activate Restaurant Mode</button>
+            </form>
+            {% endif %}
         </div>
         
         <!-- Future Modules can go here -->

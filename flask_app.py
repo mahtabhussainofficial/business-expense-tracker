@@ -1,20 +1,34 @@
-from flask import Flask, render_template, request, redirect, session, flash, make_response
+from flask import Flask, abort, g, render_template, request, redirect, session, flash, make_response
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
 import smtplib
+import hmac
+import html
+import os
+import secrets
+import ssl
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 import threading
 from datetime import datetime
-import json
 import csv
 from io import StringIO
 
 app = Flask(__name__)
-app.secret_key = "super_secret_key"
+secret_key = os.environ.get("FLASK_SECRET_KEY")
+if not secret_key or len(secret_key.encode("utf-8")) < 32:
+    raise RuntimeError("Set FLASK_SECRET_KEY to a secret value of at least 32 bytes.")
+app.secret_key = secret_key
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.environ.get("SESSION_COOKIE_SECURE", "").lower() == "true",
+)
 
 # 🗄️ Database Configuration
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///database.db'
+app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get(
+    "DATABASE_URL", "sqlite:///database.db"
+)
 db = SQLAlchemy(app)
 
 # 🏢 Company Table (Update: Ab yahan business_type save hoga)
@@ -49,38 +63,80 @@ with app.app_context():
     db.create_all()
 
 # 📧 --- EMAIL SENDER FUNCTION ---
-SMTP_SERVER = "smtp.gmail.com"
-SMTP_PORT = 587
-SENDER_EMAIL = "mahtabhussainofficial@gmail.com"
-SENDER_PASSWORD = "kguz ymjn fkca qopt"
+SMTP_SERVER = os.environ.get("SMTP_SERVER", "smtp.gmail.com")
+SMTP_PORT = int(os.environ.get("SMTP_PORT", "587"))
 
 def send_login_alert(user_name, user_email):
+    sender_email = os.environ.get("SMTP_SENDER_EMAIL")
+    sender_password = os.environ.get("SMTP_SENDER_PASSWORD")
+    if not sender_email or not sender_password:
+        app.logger.warning("Login alert email not sent: SMTP credentials are not configured.")
+        return
+
     try:
         msg = MIMEMultipart("alternative")
         msg["Subject"] = "Security Alert: New Login"
-        msg["From"] = SENDER_EMAIL
+        msg["From"] = sender_email
         msg["To"] = user_email
-        html_content = f"<h3>Hello {user_name},</h3><p>New login detected to your Expense Tracker account.</p>"
+        html_content = (
+            f"<h3>Hello {html.escape(user_name)},</h3>"
+            "<p>New login detected to your Expense Tracker account.</p>"
+        )
         msg.attach(MIMEText(html_content, "html"))
-        server = smtplib.SMTP(SMTP_SERVER, SMTP_PORT)
-        server.starttls()
-        server.login(SENDER_EMAIL, SENDER_PASSWORD)
-        server.sendmail(SENDER_EMAIL, user_email, msg.as_string())
-        server.quit()
-    except Exception as e:
-        print(f"Email failed: {e}")
+        with smtplib.SMTP(SMTP_SERVER, SMTP_PORT, timeout=10) as server:
+            server.starttls(context=ssl.create_default_context())
+            server.login(sender_email, sender_password)
+            server.send_message(msg)
+    except (OSError, smtplib.SMTPException):
+        app.logger.exception("Login alert email failed.")
 
 # --- ROUTES ---
 
+@app.before_request
+def load_current_user_and_check_csrf():
+    user_id = session.get("user_id")
+    g.current_user = None
+    if user_id is not None:
+        if not isinstance(user_id, int) or isinstance(user_id, bool):
+            session.clear()
+        else:
+            g.current_user = User.query.get(user_id)
+            if g.current_user is None:
+                session.clear()
+
+    csrf_token = session.get("_csrf_token")
+    if not csrf_token:
+        csrf_token = secrets.token_urlsafe(32)
+        session["_csrf_token"] = csrf_token
+
+    if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+        submitted_token = (
+            request.form.get("_csrf_token")
+            or request.headers.get("X-CSRF-Token", "")
+        )
+        if not hmac.compare_digest(
+            submitted_token.encode("utf-8"), csrf_token.encode("utf-8")
+        ):
+            abort(400)
+
+
+@app.context_processor
+def inject_template_context():
+    return {
+        "current_user": g.current_user,
+        "csrf_token": session.get("_csrf_token", ""),
+    }
+
+
 @app.route('/')
 def home():
-    if 'user_id' not in session:
+    if g.current_user is None:
         return redirect('/login')
         
-    company_id = session['company_id']
+    company_id = g.current_user.company_id
     
     # Check if company is general or restaurant
-    current_company = Company.query.get(company_id)
+    current_company = g.current_user.company
     b_type = current_company.business_type if current_company else 'general'
 
     company_expenses = Expense.query.filter_by(company_id=company_id).order_by(Expense.id.desc()).all()
@@ -106,9 +162,9 @@ def home():
                                balance=balance, 
                                income=total_income, 
                                expense=total_expense,
-                               user_name=session['user_name'],
-                               chart_labels=json.dumps(chart_labels),
-                               chart_values=json.dumps(chart_values))
+                               user_name=g.current_user.name,
+                               chart_labels=chart_labels,
+                               chart_values=chart_values)
     else:
         # Normal Dashboard
         return render_template('index.html', 
@@ -116,23 +172,25 @@ def home():
                                balance=balance, 
                                income=total_income, 
                                expense=total_expense,
-                               user_name=session['user_name'],
-                               chart_labels=json.dumps(chart_labels),
-                               chart_values=json.dumps(chart_values))
+                               user_name=g.current_user.name,
+                               chart_labels=chart_labels,
+                               chart_values=chart_values)
 
 # --- NAYA: MODULE STORE ROUTE ---
 @app.route('/modules')
 def modules():
-    if 'user_id' not in session:
+    if g.current_user is None:
         return redirect('/login')
     # Yahan user ko premium modules dikhayenge
     return render_template('modules.html')
-@app.route('/deactivate_restaurant')
+@app.route('/deactivate_restaurant', methods=['POST'])
 def deactivate_restaurant():
-    if 'user_id' not in session: 
+    if g.current_user is None:
         return redirect('/login')
-    
-    company = Company.query.get(session['company_id'])
+    if g.current_user.role != 'admin':
+        abort(403)
+
+    company = g.current_user.company
     if company:
         company.business_type = 'general'
         db.session.commit()
@@ -140,15 +198,14 @@ def deactivate_restaurant():
     
     return redirect('/')
 # --- NAYA: SWITCH TO RESTAURANT ROUTE ---
-@app.route('/activate_restaurant')
+@app.route('/activate_restaurant', methods=['POST'])
 def activate_restaurant():
-    if 'user_id' not in session: return redirect('/login')
-    
-    if session.get('role') != 'admin':
-        flash("Only Admin can upgrade to Restaurant Mode.")
-        return redirect('/')
+    if g.current_user is None:
+        return redirect('/login')
+    if g.current_user.role != 'admin':
+        abort(403)
 
-    company = Company.query.get(session['company_id'])
+    company = g.current_user.company
     if company:
         company.business_type = 'restaurant'
         db.session.commit()
@@ -158,12 +215,12 @@ def activate_restaurant():
 
 @app.route('/add', methods=['POST'])
 def add_transaction():
-    if 'user_id' not in session: return redirect('/login')
+    if g.current_user is None: return redirect('/login')
     
     date_str = datetime.now().strftime("%d %b %Y, %I:%M %p")
     new_expense = Expense(
-        user_id=session['user_id'],
-        company_id=session['company_id'],
+        user_id=g.current_user.id,
+        company_id=g.current_user.company_id,
         trans_type=request.form['type'],
         amount=float(request.form['amount']),
         category=request.form['category'],
@@ -173,39 +230,45 @@ def add_transaction():
     db.session.commit()
     return redirect('/')
 
-@app.route('/delete/<int:trans_id>')
+@app.route('/delete/<int:trans_id>', methods=['POST'])
 def delete_transaction(trans_id):
-    if 'user_id' not in session: return redirect('/login')
+    if g.current_user is None: return redirect('/login')
     
     expense_to_delete = Expense.query.get_or_404(trans_id)
     
-    if session['role'] == 'admin' and expense_to_delete.company_id == session['company_id']:
+    if (
+        g.current_user.role == 'admin'
+        and expense_to_delete.company_id == g.current_user.company_id
+    ):
         db.session.delete(expense_to_delete)
         db.session.commit()
-    elif expense_to_delete.user_id == session['user_id']:
+    elif (
+        expense_to_delete.company_id == g.current_user.company_id
+        and expense_to_delete.user_id == g.current_user.id
+    ):
         db.session.delete(expense_to_delete)
         db.session.commit()
         
     return redirect('/')
 
-@app.route('/reset')
+@app.route('/reset', methods=['POST'])
 def reset_data():
-    if 'user_id' not in session: return redirect('/login')
+    if g.current_user is None: return redirect('/login')
     
-    if session['role'] == 'admin':
-        Expense.query.filter_by(company_id=session['company_id']).delete()
+    if g.current_user.role == 'admin':
+        Expense.query.filter_by(company_id=g.current_user.company_id).delete()
         db.session.commit()
     else:
-        flash("Action Denied: Only Admin can reset company data!")
+        abort(403)
         
     return redirect('/')
 
 @app.route('/export_csv')
 def export_csv():
-    if 'user_id' not in session:
+    if g.current_user is None:
         return redirect('/login')
         
-    company_id = session['company_id']
+    company_id = g.current_user.company_id
     expenses = Expense.query.filter_by(company_id=company_id).order_by(Expense.id.desc()).all()
     
     si = StringIO()
@@ -249,10 +312,8 @@ def login():
     if request.method == 'POST':
         user = User.query.filter_by(email=request.form['email']).first()
         if user and check_password_hash(user.password, request.form['password']):
+            session.clear()
             session['user_id'] = user.id
-            session['user_name'] = user.name
-            session['company_id'] = user.company_id
-            session['role'] = user.role
             
             threading.Thread(target=send_login_alert, args=(user.name, user.email)).start()
             return redirect('/')
@@ -260,16 +321,17 @@ def login():
             flash("Invalid Credentials")
     return render_template('login.html')
 
-@app.route('/logout')
+@app.route('/logout', methods=['POST'])
 def logout():
     session.clear()
     return redirect('/login')
 
 @app.route('/add_staff', methods=['GET', 'POST'])
 def add_staff():
-    if 'user_id' not in session or session.get('role') != 'admin':
-        flash("Access Denied: Only Admins can add staff.")
-        return redirect('/')
+    if g.current_user is None:
+        return redirect('/login')
+    if g.current_user.role != 'admin':
+        abort(403)
         
     if request.method == 'POST':
         hashed_password = generate_password_hash(request.form['password'])
@@ -278,7 +340,7 @@ def add_staff():
             email=request.form['email'],
             password=hashed_password,
             role='staff',
-            company_id=session['company_id']
+            company_id=g.current_user.company_id
         )
         db.session.add(new_staff)
         db.session.commit()
@@ -288,4 +350,4 @@ def add_staff():
     return render_template('add_staff.html')
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=False)

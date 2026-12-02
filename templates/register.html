@@ -21,6 +21,7 @@
         {% endwith %}
 
        <form method="POST">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
             <!-- NAYA: Company Name Input -->
             <input type="text" name="company_name" placeholder="Company / Business Name" required>
             

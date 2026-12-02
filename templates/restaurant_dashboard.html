@@ -11,6 +11,9 @@
         .header h2 { margin: 0; font-size: 22px; }
         .header-links a { color: white; text-decoration: none; font-weight: bold; margin-left: 15px; padding: 8px 12px; background: rgba(255,255,255,0.2); border-radius: 6px; }
         .header-links a:hover { background: rgba(255,255,255,0.4); }
+        .header-links form { display: inline; }
+        .header-links button { width: auto; margin-left: 15px; padding: 8px 12px; border: 0; background: rgba(255,255,255,0.2); color: white; font-weight: bold; }
+        .header-links button:hover { background: rgba(255,255,255,0.4); }
         
         .kpi-board { display: flex; gap: 20px; margin-bottom: 25px; }
         .kpi-card { flex: 1; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); text-align: center; border-bottom: 4px solid #c0392b; }
@@ -35,7 +38,7 @@
         .badge { padding: 5px 10px; border-radius: 15px; font-size: 12px; font-weight: bold; color: white; }
         .badge.expense { background: #e74c3c; }
         .badge.income { background: #2ecc71; }
-        .btn-delete { color: #e74c3c; text-decoration: none; font-weight: bold; font-size: 14px; }
+        .btn-delete { width: auto; padding: 0; border: 0; background: transparent; color: #e74c3c; text-decoration: none; font-weight: bold; font-size: 14px; }
     </style>
 </head>
 <body>
@@ -45,8 +48,16 @@
     <div class="header-links">
         <span>👤 {{ user_name }}</span>
         <a href="/export_csv">Export Closing</a>
-        <a href="/deactivate_restaurant">Switch to General</a>
-        <a href="/logout">Logout</a>
+        {% if current_user.role == 'admin' %}
+        <form action="/deactivate_restaurant" method="POST" style="display: inline;">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            <button type="submit">Switch to General</button>
+        </form>
+        {% endif %}
+        <form action="/logout" method="POST" style="display: inline;">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            <button type="submit">Logout</button>
+        </form>
     </div>
 </div>
 
@@ -71,6 +82,7 @@
         <div class="panel">
             <h3>📝 Log Daily Entry</h3>
             <form action="/add" method="POST">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
                 <select name="type" required>
                     <option value="Expense">Expense / Purchasing (Kharcha)</option>
                     <option value="Income">Income / Sale (Galla)</option>
@@ -124,7 +136,14 @@
                         </td>
                         <td>{{ t.category }}</td>
                         <td style="font-weight: bold;">Rs. {{ t.amount }}</td>
-                        <td><a href="/delete/{{ t.id }}" class="btn-delete">✖ Remove</a></td>
+                        <td>
+                            {% if current_user.role == 'admin' or t.user_id == current_user.id %}
+                            <form action="/delete/{{ t.id }}" method="POST">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                                <button type="submit" class="btn-delete">✖ Remove</button>
+                            </form>
+                            {% endif %}
+                        </td>
                     </tr>
                     {% else %}
                     <tr><td colspan="5" style="text-align: center; color: #95a5a6;">No records found for today.</td></tr>
@@ -137,8 +156,8 @@
 
 <script>
     const ctx = document.getElementById('expenseChart').getContext('2d');
-    const labels = {{ chart_labels | safe }};
-    const values = {{ chart_values | safe }};
+    const labels = {{ chart_labels | tojson }};
+    const values = {{ chart_values | tojson }};
     
     if(labels.length > 0) {
         new Chart(ctx, {

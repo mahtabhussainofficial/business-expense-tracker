@@ -15,7 +15,7 @@
         /* Naye Badges (Admin aur Staff ke liye) */
         .badge-admin { background: #e74c3c; color: white; padding: 3px 8px; border-radius: 12px; font-size: 12px; }
         .badge-staff { background: #3498db; color: white; padding: 3px 8px; border-radius: 12px; font-size: 12px; }
-        .logout-btn { color: #e74c3c; text-decoration: none; font-weight: bold; }
+        .logout-btn { width: auto; padding: 0; background: transparent; color: #e74c3c; text-decoration: none; font-weight: bold; }
         
         .dashboard { display: flex; justify-content: space-between; gap: 15px; margin-bottom: 20px; }
         .card { background: white; padding: 20px; border-radius: 12px; flex: 1; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
@@ -30,7 +30,7 @@
         button { background-color: #3498db; color: white; border: none; padding: 12px; width: 100%; border-radius: 6px; font-size: 16px; cursor: pointer; font-weight: bold; }
         
         .list-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-        .reset-btn { background: #e74c3c; color: white; padding: 8px 15px; text-decoration: none; border-radius: 6px; font-size: 14px; font-weight: bold; }
+        .reset-btn { width: auto; border: 0; background: #e74c3c; color: white; padding: 8px 15px; text-decoration: none; border-radius: 6px; font-size: 14px; font-weight: bold; }
         .add-staff-btn { background: #2ecc71; color: white; padding: 8px 15px; text-decoration: none; border-radius: 6px; font-size: 14px; font-weight: bold; margin-right: 10px; }
 
         .transaction-list { list-style: none; padding: 0; margin: 0; }
@@ -41,7 +41,7 @@
         .expense-item { border-left-color: #e74c3c; }
         .amount-green { color: #2ecc71; font-weight: bold; font-size: 18px; }
         .amount-red { color: #e74c3c; font-weight: bold; font-size: 18px; }
-        .delete-btn { color: #e74c3c; text-decoration: none; font-size: 18px; margin-left: 15px; }
+        .delete-btn { width: auto; border: 0; padding: 0; background: transparent; color: #e74c3c; text-decoration: none; font-size: 18px; margin-left: 15px; }
         .right-side { display: flex; align-items: center; }
     </style>
 </head>
@@ -53,7 +53,7 @@
         <div class="navbar">
             <h3>👤 Hello, {{ user_name }}! 
                 <!-- JINJA2 MAGIC: Role ke hisaab se Badge lagana -->
-                {% if session.get('role') == 'admin' %}
+                {% if current_user.role == 'admin' %}
                     <span class="badge-admin">Admin</span>
                 {% else %}
                     <span class="badge-staff">Staff</span>
@@ -63,7 +63,10 @@
                 <a href="/modules" style="background: #db2828; color: white; padding: 6px 12px; text-decoration: none; border-radius: 6px; font-weight: bold; margin-right: 8px;">
     Pro Modules
 </a>
-                <a href="/logout" class="logout-btn">Logout</a>
+                <form action="/logout" method="POST" style="display: inline;">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="logout-btn">Logout</button>
+                </form>
             </div>
         </div>
 <div style="background: white; padding: 20px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); text-align: center;">
@@ -89,6 +92,7 @@
 
         <div class="form-section">
             <form action="/add" method="POST">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
                 <div class="form-row">
                     <select name="type" required>
                         <option value="Expense">Expense</option>
@@ -107,12 +111,15 @@
             <h3 style="color: #555; margin: 0;">Company History</h3>
             <div>
                 <!-- JINJA2 MAGIC: Sirf Admin ko Staff add karne aur Reset karne ki ijazat hai -->
-                {% if session.get('role') == 'admin' %}
+                {% if current_user.role == 'admin' %}
                 <a href="/export_csv" style="background: #34495e; color: white; padding: 8px 15px; text-decoration: none; border-radius: 6px; font-size: 14px; font-weight: bold; margin-right: 10px;">
     Export CSV
 </a>
                     <a href="/add_staff" class="add-staff-btn">Add Staff</a> 
-                    <a href="/reset" class="reset-btn" onclick="return confirm('Are you sure you want to delete all company data?');">Reset All</a>
+                    <form action="/reset" method="POST" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete all company data?');">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="reset-btn">Reset All</button>
+                    </form>
                 {% endif %}
             </div>
         </div>
@@ -134,8 +141,11 @@
                         </div>
                         
                         <!-- JINJA2 MAGIC: Staff sirf apne kharchay delete kar sakta hai, Admin sab ke kar sakta hai -->
-                        {% if session.get('role') == 'admin' or t.user_id == session.get('user_id') %}
-                            <a href="/delete/{{ t.id }}" class="delete-btn" title="Delete this record">🗑️</a>
+                        {% if current_user.role == 'admin' or t.user_id == current_user.id %}
+                            <form action="/delete/{{ t.id }}" method="POST">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                                <button type="submit" class="delete-btn" title="Delete this record">🗑️</button>
+                            </form>
                         {% endif %}
                     </div>
                 </li>
@@ -144,8 +154,8 @@
 
     </div>
 <!-- Data ko safely HTML mein store karne ke liye -->
-<script id="chart-labels-data" type="application/json">{{ chart_labels | default('[]') | safe }}</script>
-<script id="chart-values-data" type="application/json">{{ chart_values | default('[]') | safe }}</script>
+<script id="chart-labels-data" type="application/json">{{ chart_labels | tojson }}</script>
+<script id="chart-values-data" type="application/json">{{ chart_values | tojson }}</script>
 
 <script>
     const labels = JSON.parse(document.getElementById('chart-labels-data').textContent || '[]');

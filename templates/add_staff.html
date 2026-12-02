@@ -16,6 +16,7 @@
         <p style="color: #777; font-size: 14px; margin-bottom: 20px;">They will join your company account.</p>
         
         <form method="POST">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
             <input type="text" name="name" placeholder="Staff Name" required>
             <input type="email" name="email" placeholder="Staff Email" required>
             <input type="password" name="password" placeholder="Temporary Password" required>
