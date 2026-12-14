@@ -1,179 +1,329 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Restaurant Pro | Expense Tracker</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #fdfaf6; margin: 0; padding: 20px; }
-        .header { display: flex; justify-content: space-between; align-items: center; background: #c0392b; color: white; padding: 15px 25px; border-radius: 10px; margin-bottom: 20px; }
-        .header h2 { margin: 0; font-size: 22px; }
-        .header-links a { color: white; text-decoration: none; font-weight: bold; margin-left: 15px; padding: 8px 12px; background: rgba(255,255,255,0.2); border-radius: 6px; }
-        .header-links a:hover { background: rgba(255,255,255,0.4); }
-        .header-links form { display: inline; }
-        .header-links button { width: auto; margin-left: 15px; padding: 8px 12px; border: 0; background: rgba(255,255,255,0.2); color: white; font-weight: bold; }
-        .header-links button:hover { background: rgba(255,255,255,0.4); }
-        
-        .kpi-board { display: flex; gap: 20px; margin-bottom: 25px; }
-        .kpi-card { flex: 1; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); text-align: center; border-bottom: 4px solid #c0392b; }
-        .kpi-card h3 { margin: 0; color: #7f8c8d; font-size: 16px; text-transform: uppercase; }
-        .kpi-card h1 { margin: 10px 0 0; color: #2c3e50; font-size: 28px; }
-        
-        .main-grid { display: flex; gap: 20px; }
-        .left-panel { flex: 1; }
-        .right-panel { flex: 2; }
-        
-        .panel { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); margin-bottom: 20px; }
-        .panel h3 { margin-top: 0; color: #2c3e50; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; }
-        
-        form { display: flex; flex-direction: column; gap: 15px; }
-        input, select, button { padding: 12px; border: 1px solid #bdc3c7; border-radius: 6px; font-size: 15px; }
-        button { background: #e74c3c; color: white; border: none; font-weight: bold; cursor: pointer; transition: 0.3s; }
-        button:hover { background: #c0392b; }
-        
-        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
-        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ecf0f1; }
-        th { background: #f8f9fa; color: #2c3e50; }
-        .badge { padding: 5px 10px; border-radius: 15px; font-size: 12px; font-weight: bold; color: white; }
-        .badge.expense { background: #e74c3c; }
-        .badge.income { background: #2ecc71; }
-        .btn-delete { width: auto; padding: 0; border: 0; background: transparent; color: #e74c3c; text-decoration: none; font-weight: bold; font-size: 14px; }
-    </style>
-</head>
-<body>
+{% extends "_layout.html" %}
+{% block title %}Overview{% endblock %}
+{% block header_title %}Overview{% endblock %}
 
-<div class="header">
-    <h2>Restaurant Dashboard</h2>
-    <div class="header-links">
-        <span>👤 {{ user_name }}</span>
-        <a href="/export_csv">Export Closing</a>
-        {% if current_user.role == 'admin' %}
-        <form action="/deactivate_restaurant" method="POST" style="display: inline;">
-            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
-            <button type="submit">Switch to General</button>
+{% block content %}
+<!-- KPI Summary Row -->
+<section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+  <div class="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <div class="flex items-center justify-between">
+      <p class="text-xs font-medium text-slate-500">Total Sales (Galla)</p>
+      <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      </span>
+    </div>
+    <p class="num mt-3 text-2xl font-bold tracking-tight text-slate-900">PKR {{ "{:,.0f}".format(income) }}</p>
+    <p class="mt-1 text-xs text-slate-500">Dine-in, takeaway &amp; delivery</p>
+  </div>
+
+  <div class="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <div class="flex items-center justify-between">
+      <p class="text-xs font-medium text-slate-500">Purchasing &amp; Costs</p>
+      <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/></svg>
+      </span>
+    </div>
+    <p class="num mt-3 text-2xl font-bold tracking-tight text-slate-900">PKR {{ "{:,.0f}".format(expense) }}</p>
+    <p class="mt-1 text-xs {{ 'text-amber-700 font-medium' if food_cost_pct > 35 else 'text-slate-500' }}">
+      Food cost: {{ food_cost_pct }}% of sales{% if food_cost_pct > 35 %} (High){% endif %}
+    </p>
+  </div>
+
+  <div class="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <div class="flex items-center justify-between">
+      <p class="text-xs font-medium text-slate-500">Net Cash / Profit</p>
+      <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+      </span>
+    </div>
+    <p class="num mt-3 text-2xl font-bold tracking-tight {{ 'text-rose-600' if balance < 0 else 'text-slate-900' }}">PKR {{ "{:,.0f}".format(balance) }}</p>
+    <p class="mt-1 text-xs text-slate-500">Sales minus logged costs</p>
+  </div>
+
+  <div class="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <div class="flex items-center justify-between">
+      <p class="text-xs font-medium text-slate-500">Unpaid Supplier Bills</p>
+      <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      </span>
+    </div>
+    <p class="num mt-3 text-2xl font-bold tracking-tight text-amber-700">PKR {{ "{:,.0f}".format(pending_total) }}</p>
+    <p class="mt-1 text-xs text-slate-500">{{ pending_count }} pending bill(s)</p>
+  </div>
+</section>
+
+<!-- Live Floor & Low Stock Status Bar -->
+{% if open_orders or low_stock_items %}
+<section class="grid gap-4 sm:grid-cols-2">
+  <a href="/pos" class="flex items-center justify-between rounded-xl border border-slate-200/90 bg-white px-5 py-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-orange-300">
+    <div>
+      <p class="text-sm font-semibold text-slate-900">Active Tables: {{ open_orders|length }} Open Ticket(s)</p>
+      <p class="mt-0.5 text-xs text-slate-500">Unsettled bills worth PKR {{ "{:,.0f}".format(open_orders_value) }}</p>
+    </div>
+    <span class="rounded-lg bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-700">Open POS</span>
+  </a>
+
+  <a href="/inventory" class="flex items-center justify-between rounded-xl border {{ 'border-rose-200 bg-rose-50/50' if low_stock_items else 'border-slate-200/90 bg-white' }} px-5 py-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-rose-300">
+    <div>
+      <p class="text-sm font-semibold {{ 'text-rose-900' if low_stock_items else 'text-slate-900' }}">
+        {% if low_stock_items %}Low Stock: {{ low_stock_items|length }} Item(s) Need Restock{% else %}Kitchen Stock Healthy{% endif %}
+      </p>
+      <p class="mt-0.5 text-xs {{ 'text-rose-700' if low_stock_items else 'text-slate-500' }}">
+        {% if low_stock_items %}{{ low_stock_items[0].name }} ({{ low_stock_items[0].stock_qty }} {{ low_stock_items[0].unit }} left){% else %}All items above minimum level{% endif %}
+      </p>
+    </div>
+    <span class="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-2xs">Check Stock</span>
+  </a>
+</section>
+{% endif %}
+
+<!-- Main Workspace -->
+<div class="grid gap-6 lg:grid-cols-[1.25fr_0.75fr]">
+  <div class="min-w-0 space-y-6">
+    <!-- Charts & Top Sellers -->
+    <div class="grid gap-5 md:grid-cols-2">
+      <section class="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Expense Breakdown</h2>
+            <p class="mt-0.5 text-xs text-slate-500">By kitchen &amp; operating category</p>
+          </div>
+          <a href="/closing" class="text-xs font-semibold text-orange-600 hover:underline">Z-Report</a>
+        </div>
+        <div class="mt-4 h-48">
+          {% if chart_labels %}
+          <canvas id="expenseChart"></canvas>
+          {% else %}
+          <div class="flex h-full items-center justify-center rounded-lg border border-dashed border-slate-200 text-xs text-slate-400">
+            No expenses logged yet.
+          </div>
+          {% endif %}
+        </div>
+      </section>
+
+      <section class="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Best-Selling Dishes</h2>
+            <p class="mt-0.5 text-xs text-slate-500">Top items ordered via POS</p>
+          </div>
+          <a href="/pos" class="text-xs font-semibold text-orange-600 hover:underline">Open POS</a>
+        </div>
+        <div class="mt-4 space-y-2.5 text-xs">
+          {% for dish in top_dishes %}
+          <div class="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50/70 px-3.5 py-2.5">
+            <div class="min-w-0">
+              <p class="truncate font-semibold text-slate-900">{{ dish.name }}</p>
+              <p class="text-[11px] text-slate-500">{{ dish.qty }} sold</p>
+            </div>
+            <span class="num font-semibold text-slate-900">PKR {{ "{:,.0f}".format(dish.revenue) }}</span>
+          </div>
+          {% else %}
+          <p class="rounded-lg border border-dashed border-slate-200 px-3 py-8 text-center text-slate-400">
+            Create POS orders to see best sellers.
+          </p>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+
+    <!-- Transactions Ledger -->
+    <section class="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5 text-xs font-medium">
+          <a href="/" class="rounded-lg px-3 py-1.5 {{ 'bg-orange-600 text-white' if active_filter == 'all' else 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">All</a>
+          <a href="/?filter=sales" class="rounded-lg px-3 py-1.5 {{ 'bg-orange-600 text-white' if active_filter == 'sales' else 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">Sales</a>
+          <a href="/?filter=expenses" class="rounded-lg px-3 py-1.5 {{ 'bg-orange-600 text-white' if active_filter == 'expenses' else 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">Expenses</a>
+          <a href="/?filter=pending" class="rounded-lg px-3 py-1.5 {{ 'bg-orange-600 text-white' if active_filter == 'pending' else 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">Pending</a>
+        </div>
+
+        <form action="/" method="GET">
+          <input type="hidden" name="filter" value="{{ active_filter }}" />
+          <input
+            type="text"
+            name="q"
+            value="{{ search_query }}"
+            placeholder="Search supplier or category..."
+            class="w-52 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-orange-600 focus:outline-none"
+          />
         </form>
-        {% endif %}
-        <form action="/logout" method="POST" style="display: inline;">
-            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
-            <button type="submit">Logout</button>
-        </form>
-    </div>
-</div>
+      </div>
 
-<div class="kpi-board">
-    <div class="kpi-card" style="border-bottom-color: #2ecc71;">
-        <h3>Today's Galla (Sales)</h3>
-        <h1>Rs. {{ income }}</h1>
-    </div>
-    <div class="kpi-card" style="border-bottom-color: #e74c3c;">
-        <h3>Daily Purchasing & Expenses</h3>
-        <h1>Rs. {{ expense }}</h1>
-    </div>
-    <div class="kpi-card" style="border-bottom-color: #3498db;">
-        <h3>Net Cash in Hand</h3>
-        <h1>Rs. {{ balance }}</h1>
-    </div>
-</div>
+      <div class="mt-4 overflow-x-auto rounded-lg border border-slate-200">
+        <table class="w-full text-left text-xs">
+          <thead class="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <tr>
+              <th class="px-4 py-3">Category &amp; Note</th>
+              <th class="px-4 py-3">Staff</th>
+              <th class="px-4 py-3">Status</th>
+              <th class="px-4 py-3 text-right">Amount</th>
+              <th class="px-4 py-3 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 bg-white">
+            {% for item in transactions %}
+            <tr class="hover:bg-slate-50/70">
+              <td class="px-4 py-3">
+                <p class="font-semibold text-slate-900">{{ item.category }}</p>
+                {% if item.note %}
+                <p class="mt-0.5 text-[11px] text-slate-500">{{ item.note }}</p>
+                {% endif %}
+                <p class="mt-0.5 text-[11px] text-slate-400">{{ item.date }}</p>
+              </td>
+              <td class="px-4 py-3 text-slate-600">{{ item.user.name if item.user else 'Staff' }}</td>
+              <td class="px-4 py-3">
+                {% if item.trans_type == 'Income' %}
+                <span class="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">Sale</span>
+                {% elif item.status == 'Pending' %}
+                <span class="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Pending</span>
+                {% else %}
+                <span class="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">Paid</span>
+                {% endif %}
+              </td>
+              <td class="num px-4 py-3 text-right font-semibold {{ 'text-emerald-700' if item.trans_type == 'Income' else 'text-slate-900' }}">
+                {{ '+' if item.trans_type == 'Income' else '-' }}PKR {{ "{:,.0f}".format(item.amount) }}
+              </td>
+              <td class="px-4 py-3 text-right">
+                <div class="inline-flex items-center gap-2.5">
+                  {% if item.trans_type == 'Expense' and item.status == 'Pending' and current_user.role in ('admin', 'manager') %}
+                  <form action="/mark_paid/{{ item.id }}" method="POST">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}" />
+                    <button type="submit" class="text-xs font-semibold text-emerald-700 hover:underline">Mark Paid</button>
+                  </form>
+                  {% endif %}
+                  {% if current_user.role in ('admin', 'manager') %}
+                  <form action="/delete/{{ item.id }}" method="POST">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}" />
+                    <button type="submit" class="text-xs font-medium text-rose-600 hover:underline">Delete</button>
+                  </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="5" class="px-4 py-8 text-center text-slate-400">No entries match this filter.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
 
-<div class="main-grid">
-    <!-- Left Panel: Smart Form -->
-    <div class="left-panel">
-        <div class="panel">
-            <h3>📝 Log Daily Entry</h3>
-            <form action="/add" method="POST">
-                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
-                <select name="type" required>
-                    <option value="Expense">Expense / Purchasing (Kharcha)</option>
-                    <option value="Income">Income / Sale (Galla)</option>
-                </select>
-                
-                <input type="number" name="amount" placeholder="Amount (PKR)" required step="0.01">
-                
-                <select name="category" required>
-                    <option value="" disabled selected>Select Category...</option>
-                    <option value="Raw Material (Meat/Veg)">🍅 Raw Material (Meat/Veg)</option>
-                    <option value="Dairy & Bakery">🥛 Dairy & Bakery</option>
-                    <option value="Packaging & Shoppers">🛍️ Packaging & Shoppers</option>
-                    <option value="Daily Wages (Dihari)">👷 Daily Wages (Dihari)</option>
-                    <option value="Gas & Utilities">🔥 Gas & Utilities</option>
-                    <option value="Wastage / Return">🗑️ Wastage / Return</option>
-                    <option value="Counter Sales">💵 Counter Sales (Income only)</option>
-                </select>
-                
-                <button type="submit">➕ Add Entry</button>
-            </form>
+  <!-- Right Column: Quick Entry + Shift Reset -->
+  <div class="space-y-6">
+    <section class="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+      <h2 class="text-sm font-bold text-slate-900">Quick Ledger Entry</h2>
+      <p class="mt-0.5 text-xs text-slate-500">Log manual sales, supplier bills, or wastage.</p>
+
+      <form action="/add" method="POST" class="mt-4 space-y-3.5">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}" />
+        <div>
+          <label for="entryType" class="block text-xs font-medium text-slate-700">Entry Type</label>
+          <select id="entryType" name="type" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-orange-600 focus:outline-none">
+            <option value="Income">Sale / Galla (Income)</option>
+            <option value="Expense" selected>Purchase / Expense</option>
+          </select>
         </div>
-        
-        <div class="panel">
-            <h3>📊 COGS Breakdown</h3>
-            <canvas id="expenseChart"></canvas>
-        </div>
-    </div>
 
-    <!-- Right Panel: Transaction Log -->
-    <div class="right-panel">
-        <div class="panel">
-            <h3>📜 Kitchen & Sales Logbook</h3>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Date & Time</th>
-                        <th>Type</th>
-                        <th>Category</th>
-                        <th>Amount</th>
-                        <th>Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for t in transactions %}
-                    <tr>
-                        <td style="font-size: 13px; color: #7f8c8d;">{{ t.date }}</td>
-                        <td>
-                            <span class="badge {% if t.trans_type == 'Expense' %}expense{% else %}income{% endif %}">
-                                {{ t.trans_type }}
-                            </span>
-                        </td>
-                        <td>{{ t.category }}</td>
-                        <td style="font-weight: bold;">Rs. {{ t.amount }}</td>
-                        <td>
-                            {% if current_user.role == 'admin' or t.user_id == current_user.id %}
-                            <form action="/delete/{{ t.id }}" method="POST">
-                                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
-                                <button type="submit" class="btn-delete">✖ Remove</button>
-                            </form>
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% else %}
-                    <tr><td colspan="5" style="text-align: center; color: #95a5a6;">No records found for today.</td></tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+        <div>
+          <label for="entryCategory" class="block text-xs font-medium text-slate-700">Category</label>
+          <select id="entryCategory" name="category" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-orange-600 focus:outline-none">
+            <optgroup label="Kitchen &amp; Operations">
+              <option value="Meat & Poultry">Meat &amp; Poultry</option>
+              <option value="Produce & Groceries">Produce &amp; Groceries</option>
+              <option value="Dairy & Dry Goods">Dairy &amp; Dry Goods</option>
+              <option value="Packaging & Supplies">Packaging &amp; Supplies</option>
+              <option value="Utilities & Gas">Utilities &amp; Gas</option>
+              <option value="Staff Wages">Staff Wages</option>
+              <option value="Kitchen Wastage">Kitchen Wastage</option>
+            </optgroup>
+            <optgroup label="Revenue Channels">
+              <option value="Dine-In Sales">Dine-In Sales</option>
+              <option value="Takeaway & Delivery">Takeaway &amp; Delivery</option>
+              <option value="Catering & Events">Catering &amp; Events</option>
+            </optgroup>
+          </select>
         </div>
-    </div>
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label for="entryAmount" class="block text-xs font-medium text-slate-700">Amount (PKR)</label>
+            <input id="entryAmount" type="number" name="amount" min="1" step="any" required placeholder="4500" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-orange-600 focus:outline-none" />
+          </div>
+          <div id="statusField">
+            <label for="entryStatus" class="block text-xs font-medium text-slate-700">Payment</label>
+            <select id="entryStatus" name="status" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-orange-600 focus:outline-none">
+              <option value="Paid">Paid</option>
+              <option value="Pending">Pending (Udhaar)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="entryNote" class="block text-xs font-medium text-slate-700">Supplier / Shift Note</label>
+          <input id="entryNote" type="text" name="note" maxlength="200" placeholder="e.g. Al-Fajar Poultry 15kg" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm placeholder:text-slate-400 focus:border-orange-600 focus:outline-none" />
+        </div>
+
+        <button type="submit" class="w-full rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-700">
+          Save Entry
+        </button>
+      </form>
+    </section>
+
+    {% if current_user.role == 'admin' %}
+    <section class="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+      <h3 class="text-sm font-bold text-slate-900">Clear Shift Ledger</h3>
+      <p class="mt-1 text-xs text-slate-500">Run your Z-Report or export CSV before clearing entries.</p>
+      <form action="/reset" method="POST" class="mt-3" onsubmit="return confirm('Clear all ledger entries for this workspace?');">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}" />
+        <button type="submit" class="w-full rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100">
+          Clear Ledger
+        </button>
+      </form>
+    </section>
+    {% endif %}
+  </div>
 </div>
+{% endblock %}
 
+{% block scripts %}
 <script>
-    const ctx = document.getElementById('expenseChart').getContext('2d');
-    const labels = {{ chart_labels | tojson }};
-    const values = {{ chart_values | tojson }};
-    
-    if(labels.length > 0) {
-        new Chart(ctx, {
-            type: 'doughnut',
-            data: {
-                labels: labels,
-                datasets: [{
-                    data: values,
-                    backgroundColor: ['#e74c3c', '#e67e22', '#f1c40f', '#34495e', '#95a5a6', '#8e44ad'],
-                    borderWidth: 0
-                }]
-            },
-            options: { cutout: '65%', plugins: { legend: { position: 'bottom' } } }
-        });
-    }
-</script>
+  const entryType = document.getElementById('entryType');
+  const statusField = document.getElementById('statusField');
+  if (entryType && statusField) {
+    const toggleStatus = () => {
+      statusField.style.display = entryType.value === 'Income' ? 'none' : 'block';
+    };
+    entryType.addEventListener('change', toggleStatus);
+    toggleStatus();
+  }
 
-</body>
-</html>
+  const chartCanvas = document.getElementById('expenseChart');
+  if (chartCanvas) {
+    new Chart(chartCanvas, {
+      type: 'bar',
+      data: {
+        labels: {{ chart_labels | tojson }},
+        datasets: [{
+          label: 'PKR',
+          data: {{ chart_values | tojson }},
+          backgroundColor: '#EA580C',
+          borderRadius: 6,
+          maxBarThickness: 32,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: '#475569', font: { size: 11 } } },
+          y: { grid: { color: '#F1F5F9' }, ticks: { color: '#64748B', font: { size: 11 } } },
+        },
+      },
+    });
+  }
+</script>
+{% endblock %}

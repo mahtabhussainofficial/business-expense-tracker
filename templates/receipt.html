@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Receipt #{{ order.id }} — {{ company_name }}</title>
+  <style>
+    body { font-family: 'Courier New', monospace; background: #f4f5f7; margin: 0; padding: 24px; color: #111; }
+    .ticket { max-width: 320px; margin: 0 auto; background: #fff; padding: 20px; border: 1px dashed #cbd5e1; }
+    h1 { font-size: 16px; text-align: center; margin: 0 0 4px; text-transform: uppercase; }
+    .sub { text-align: center; font-size: 11px; color: #555; margin: 0 0 12px; }
+    .divider { border-top: 1px dashed #999; margin: 10px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    td { padding: 4px 0; }
+    .r { text-align: right; }
+    .total { font-size: 14px; font-weight: bold; }
+    .actions { text-align: center; margin-top: 16px; }
+    button { padding: 8px 16px; background: #111827; color: #fff; border: 0; border-radius: 6px; cursor: pointer; font-family: sans-serif; font-size: 12px; }
+    @media print { .actions { display: none; } body { background: #fff; padding: 0; } .ticket { border: 0; } }
+  </style>
+</head>
+<body>
+  <div class="ticket">
+    <h1>{{ company_name }}</h1>
+    <p class="sub">KOT #{{ order.id }} · {{ order.table_label }}<br>{{ order.created_at }}</p>
+    <div class="divider"></div>
+    <table>
+      {% for line in order.items %}
+      <tr>
+        <td>{{ line.qty }}x {{ line.name }}</td>
+        <td class="r">{{ "{:,.0f}".format(line.qty * line.price) }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    <div class="divider"></div>
+    <table>
+      <tr><td>Subtotal</td><td class="r">PKR {{ "{:,.0f}".format(order.subtotal or order.total_amount) }}</td></tr>
+      {% if order.discount_amount > 0 %}
+      <tr><td>Discount</td><td class="r">-PKR {{ "{:,.0f}".format(order.discount_amount) }}</td></tr>
+      {% endif %}
+      {% if order.tax_amount > 0 %}
+      <tr><td>Tax / Service</td><td class="r">+PKR {{ "{:,.0f}".format(order.tax_amount) }}</td></tr>
+      {% endif %}
+      <tr class="total"><td>TOTAL</td><td class="r">PKR {{ "{:,.0f}".format(order.total_amount) }}</td></tr>
+    </table>
+    <div class="divider"></div>
+    <p class="sub">Status: {{ order.status }} · Thank you for dining with us!</p>
+  </div>
+  <div class="actions">
+    <button onclick="window.print()">Print Thermal Receipt</button>
+  </div>
+</body>
+</html>

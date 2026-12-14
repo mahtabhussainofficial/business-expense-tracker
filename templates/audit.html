@@ -1,0 +1,48 @@
+{% extends "_layout.html" %}
+{% block title %}Audit Trail{% endblock %}
+{% block header_title %}Security &amp; Control Audit Trail{% endblock %}
+
+{% block content %}
+<section class="rounded-xl border border-slate-200 bg-white p-5">
+  <div class="flex items-center justify-between">
+    <div>
+      <h2 class="text-sm font-bold text-slate-900">Activity &amp; Void Logs</h2>
+      <p class="mt-0.5 text-xs text-slate-500">Tracks KOT creation, order voids, bill settlements, shift closings, and staff changes.</p>
+    </div>
+    <span class="font-mono text-xs text-slate-500">Last {{ logs|length }} events</span>
+  </div>
+
+  <div class="mt-4 overflow-x-auto rounded-lg border border-slate-200">
+    <table class="w-full text-left text-xs">
+      <thead class="border-b border-slate-200 bg-slate-50 text-slate-500">
+        <tr>
+          <th class="px-3.5 py-2.5 font-medium">Action</th>
+          <th class="px-3.5 py-2.5 font-medium">Actor</th>
+          <th class="px-3.5 py-2.5 font-medium">Role</th>
+          <th class="px-3.5 py-2.5 font-medium">Detail</th>
+          <th class="px-3.5 py-2.5 font-medium text-right">Time</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for log in logs %}
+        <tr>
+          <td class="px-3.5 py-2.5">
+            <span class="rounded px-2 py-0.5 text-[10px] font-semibold {{ 'bg-rose-50 text-rose-700' if 'Void' in log.action or 'Delete' in log.action or 'Reset' in log.action else 'bg-slate-100 text-slate-800' }}">
+              {{ log.action }}
+            </span>
+          </td>
+          <td class="px-3.5 py-2.5 font-medium text-slate-900">{{ log.actor_name }}</td>
+          <td class="px-3.5 py-2.5 font-mono text-[11px] uppercase text-slate-500">{{ log.actor_role }}</td>
+          <td class="px-3.5 py-2.5 text-slate-600">{{ log.detail }}</td>
+          <td class="px-3.5 py-2.5 text-right font-mono text-[11px] text-slate-400">{{ log.created_at }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="5" class="px-4 py-8 text-center text-slate-400">No audit events recorded yet.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

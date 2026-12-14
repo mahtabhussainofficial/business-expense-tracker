@@ -1,0 +1,115 @@
+{% extends "_layout.html" %}
+{% block title %}Shift Closing{% endblock %}
+{% block header_title %}Daily Shift Closing &amp; Cash Reconciliation{% endblock %}
+
+{% block content %}
+<section class="grid gap-4 sm:grid-cols-3">
+  <div class="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <p class="text-xs font-medium text-slate-500">Cash Sales Logged</p>
+    <p class="num mt-2 text-2xl font-bold text-slate-900">PKR {{ "{:,.0f}".format(cash_sales) }}</p>
+  </div>
+  <div class="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <p class="text-xs font-medium text-slate-500">Card &amp; Online Sales</p>
+    <p class="num mt-2 text-2xl font-bold text-emerald-700">PKR {{ "{:,.0f}".format(card_online_sales) }}</p>
+  </div>
+  <div class="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <p class="text-xs font-medium text-slate-500">Paid Cash Expenses</p>
+    <p class="num mt-2 text-2xl font-bold text-rose-600">PKR {{ "{:,.0f}".format(paid_expenses) }}</p>
+  </div>
+</section>
+
+<div class="grid gap-6 lg:grid-cols-[0.85fr_1.15fr]">
+  <section class="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <h2 class="text-sm font-bold text-slate-900">Close Current Shift</h2>
+    <p class="mt-0.5 text-xs text-slate-500">Compare system-expected drawer cash against actual counted cash.</p>
+
+    <form action="/closing" method="POST" class="mt-4 space-y-3.5">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token }}" />
+
+      <div>
+        <label class="block text-xs font-medium text-slate-700">Opening Cash Float (PKR)</label>
+        <input id="openingFloat" type="number" name="opening_float" min="0" step="any" value="15000" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-orange-600 focus:outline-none" />
+      </div>
+
+      <div class="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs">
+        <span class="text-slate-500">Expected Cash in Drawer: </span>
+        <strong id="expectedDrawer" class="num text-slate-900">PKR {{ "{:,.0f}".format(15000 + cash_sales - paid_expenses) }}</strong>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-700">Actual Counted Cash (PKR)</label>
+        <input type="number" name="actual_cash" min="1" step="any" required placeholder="e.g. 52000" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-orange-600 focus:outline-none" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-700">Handover Note</label>
+        <input type="text" name="note" maxlength="200" placeholder="Night shift closing verified" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-orange-600 focus:outline-none" />
+      </div>
+
+      <button type="submit" class="w-full rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-700">
+        Save Z-Report
+      </button>
+    </form>
+  </section>
+
+  <section class="min-w-0 rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <div class="flex items-center justify-between">
+      <div>
+        <h2 class="text-sm font-bold text-slate-900">Recent Z-Reports</h2>
+        <p class="mt-0.5 text-xs text-slate-500">Tracks over/short cash variance per shift.</p>
+      </div>
+      <button type="button" onclick="window.print()" class="no-print rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100">
+        Print Report
+      </button>
+    </div>
+
+    <div class="mt-4 overflow-x-auto rounded-lg border border-slate-200">
+      <table class="w-full text-left text-xs">
+        <thead class="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          <tr>
+            <th class="px-4 py-3">Closed By</th>
+            <th class="px-4 py-3 text-right">Expected</th>
+            <th class="px-4 py-3 text-right">Actual</th>
+            <th class="px-4 py-3 text-right">Variance</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for c in closings %}
+          <tr class="hover:bg-slate-50/70">
+            <td class="px-4 py-3">
+              <p class="font-semibold text-slate-900">{{ c.closed_by }}</p>
+              <p class="text-[11px] text-slate-400">{{ c.closed_at }}</p>
+              {% if c.note %}<p class="text-[11px] text-slate-500">{{ c.note }}</p>{% endif %}
+            </td>
+            <td class="num px-4 py-3 text-right text-slate-700">PKR {{ "{:,.0f}".format(c.expected_cash) }}</td>
+            <td class="num px-4 py-3 text-right font-semibold text-slate-900">PKR {{ "{:,.0f}".format(c.actual_cash) }}</td>
+            <td class="num px-4 py-3 text-right font-semibold {{ 'text-rose-600' if c.variance < 0 else 'text-emerald-700' }}">
+              {{ '+' if c.variance > 0 else '' }}PKR {{ "{:,.0f}".format(c.variance) }}
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="4" class="px-4 py-8 text-center text-slate-400">No shift closings recorded yet.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const openingInput = document.getElementById('openingFloat');
+  const expectedEl = document.getElementById('expectedDrawer');
+  const cashSales = {{ cash_sales }};
+  const paidExpenses = {{ paid_expenses }};
+  if (openingInput && expectedEl) {
+    openingInput.addEventListener('input', () => {
+      const f = parseFloat(openingInput.value) || 0;
+      expectedEl.textContent = 'PKR ' + Math.round(f + cashSales - paidExpenses).toLocaleString();
+    });
+  }
+</script>
+{% endblock %}

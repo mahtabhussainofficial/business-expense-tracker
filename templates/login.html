@@ -1,33 +1,68 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Login - Expense Tracker</title>
-    <style>
-        body { font-family: Arial, sans-serif; background-color: #f0f2f5; display: flex; justify-content: center; padding-top: 100px; }
-        .card { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); width: 300px; text-align: center; }
-        input { width: 90%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 5px; }
-        button { width: 100%; padding: 10px; background: #3498db; color: white; border: none; border-radius: 5px; cursor: pointer; }
-        .message { color: red; font-size: 14px; }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — ServeFlow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: { fontFamily: { sans: ['Roboto', 'system-ui', 'sans-serif'] } } } };
+  </script>
 </head>
-<body>
-    <div class="card">
-        <h2>Login</h2>
-        
-        <!-- Flask Flash Messages Dikhane Ke Liye -->
-        {% with messages = get_flashed_messages() %}
-            {% if messages %}
-                <p class="message">{{ messages[0] }}</p>
-            {% endif %}
-        {% endwith %}
-
-        <form method="POST">
-            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
-            <input type="email" name="email" placeholder="Email Address" required>
-            <input type="password" name="password" placeholder="Password" required>
-            <button type="submit">Login</button>
-        </form>
-        <p>Don't have an account? <a href="/register">Register here</a></p>
+<body class="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4 font-sans text-slate-800 antialiased">
+  <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm sm:p-8">
+    <div class="flex items-center gap-3">
+      <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-600 text-white shadow-sm">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h18"/><path d="M5 17a7 7 0 0 1 14 0"/><path d="M12 7V4"/><path d="M10 4h4"/></svg>
+      </div>
+      <div>
+        <h1 class="text-lg font-bold text-slate-900">ServeFlow</h1>
+        <p class="text-xs text-slate-500">Restaurant POS, Kitchen &amp; Accounts</p>
+      </div>
     </div>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+      <div class="mt-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800">
+        {{ messages[0] }}
+      </div>
+      {% endif %}
+    {% endwith %}
+
+    <form action="/login" method="POST" class="mt-6 space-y-4">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token }}" />
+      <div>
+        <label for="email" class="block text-sm font-medium text-slate-700">Email</label>
+        <input id="email" type="email" name="email" required placeholder="manager@restaurant.com" class="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-orange-600 focus:outline-none" />
+      </div>
+      <div>
+        <label for="password" class="block text-sm font-medium text-slate-700">Password</label>
+        <input id="password" type="password" name="password" required placeholder="••••••••" class="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-orange-600 focus:outline-none" />
+      </div>
+      <button type="submit" class="w-full rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-700">
+        Sign In
+      </button>
+    </form>
+
+    <div class="my-5 flex items-center gap-3 text-xs text-slate-400">
+      <div class="h-px flex-1 bg-slate-200"></div>
+      <span>or</span>
+      <div class="h-px flex-1 bg-slate-200"></div>
+    </div>
+
+    <form action="/demo-login" method="POST">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token }}" />
+      <button type="submit" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-100">
+        Try Demo Restaurant
+      </button>
+    </form>
+
+    <p class="mt-6 text-center text-xs text-slate-500">
+      New restaurant? <a href="/register" class="font-semibold text-orange-600 hover:underline">Create workspace</a>
+    </p>
+  </div>
 </body>
 </html>

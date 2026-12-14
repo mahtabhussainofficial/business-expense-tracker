@@ -1,0 +1,67 @@
+{% extends "_layout.html" %}
+{% block title %}Customers &amp; Loyalty{% endblock %}
+{% block header_title %}CRM &amp; Guest Loyalty{% endblock %}
+
+{% block content %}
+<div class="grid gap-5 lg:grid-cols-[1.25fr_0.75fr]">
+  <section class="min-w-0 rounded-xl border border-slate-200 bg-white p-5">
+    <div class="flex items-center justify-between">
+      <div>
+        <h2 class="text-sm font-bold text-slate-900">Repeat Guests</h2>
+        <p class="mt-0.5 text-xs text-slate-500">Guests earn 1 loyalty point per PKR 100 spent on settled POS bills.</p>
+      </div>
+      <span class="font-mono text-xs font-semibold text-slate-500">{{ customers|length }} guests</span>
+    </div>
+
+    <div class="mt-4 overflow-x-auto rounded-lg border border-slate-200">
+      <table class="w-full text-left text-xs">
+        <thead class="border-b border-slate-200 bg-slate-50 text-slate-500">
+          <tr>
+            <th class="px-3.5 py-2.5 font-medium">Guest</th>
+            <th class="px-3.5 py-2.5 font-medium">Phone</th>
+            <th class="px-3.5 py-2.5 font-medium text-right">Visits</th>
+            <th class="px-3.5 py-2.5 font-medium text-right">Total Spend</th>
+            <th class="px-3.5 py-2.5 font-medium text-right">Points</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for cust in customers %}
+          <tr>
+            <td class="px-3.5 py-2.5 font-semibold text-slate-900">{{ cust.name }}</td>
+            <td class="px-3.5 py-2.5 font-mono text-slate-600">{{ cust.phone }}</td>
+            <td class="num px-3.5 py-2.5 text-right font-mono text-slate-700">{{ cust.visits }}</td>
+            <td class="num px-3.5 py-2.5 text-right font-mono font-semibold text-slate-900">PKR {{ "{:,.0f}".format(cust.total_spent) }}</td>
+            <td class="num px-3.5 py-2.5 text-right">
+              <span class="rounded bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-700">{{ cust.points }} pts</span>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="5" class="px-4 py-8 text-center text-slate-400">No guests recorded yet.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="rounded-xl border border-slate-200 bg-white p-5">
+    <h2 class="text-sm font-bold text-slate-900">Register Guest</h2>
+    <p class="mt-0.5 text-xs text-slate-500">Add a regular customer for loyalty tracking.</p>
+    <form action="/customers" method="POST" class="mt-4 space-y-3.5">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token }}" />
+      <div>
+        <label class="block text-xs font-medium text-slate-700">Guest Name</label>
+        <input type="text" name="name" required placeholder="e.g. Usman Ali" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none" />
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-700">Phone Number</label>
+        <input type="text" name="phone" required placeholder="0300-1234567" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none" />
+      </div>
+      <button type="submit" class="w-full rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700">
+        Save Guest
+      </button>
+    </form>
+  </section>
+</div>
+{% endblock %}

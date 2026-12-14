@@ -1,0 +1,129 @@
+{% extends "_layout.html" %}
+{% block title %}Kitchen Stock{% endblock %}
+{% block header_title %}Kitchen Inventory &amp; Stock Control{% endblock %}
+
+{% block content %}
+<section class="grid gap-4 sm:grid-cols-3">
+  <div class="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <p class="text-xs font-medium text-slate-500">Tracked Ingredients</p>
+    <p class="num mt-2 text-2xl font-bold text-slate-900">{{ items|length }}</p>
+  </div>
+  <div class="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <p class="text-xs font-medium text-slate-500">Low Stock Alerts</p>
+    <p class="num mt-2 text-2xl font-bold {{ 'text-rose-600' if low_stock_badge > 0 else 'text-emerald-700' }}">{{ low_stock_badge }}</p>
+  </div>
+  <div class="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <p class="text-xs font-medium text-slate-500">Estimated Stock Value</p>
+    <p class="num mt-2 text-2xl font-bold text-slate-900">PKR {{ "{:,.0f}".format(total_stock_value) }}</p>
+  </div>
+</section>
+
+<div class="grid gap-6 lg:grid-cols-[1.25fr_0.75fr]">
+  <section class="min-w-0 rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <h2 class="text-sm font-bold text-slate-900">Raw Stock &amp; Packaging</h2>
+    <p class="mt-0.5 text-xs text-slate-500">Restocking automatically logs a purchase entry in your ledger.</p>
+
+    <div class="mt-4 overflow-x-auto rounded-lg border border-slate-200">
+      <table class="w-full text-left text-xs">
+        <thead class="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          <tr>
+            <th class="px-4 py-3">Ingredient</th>
+            <th class="px-4 py-3">Stock</th>
+            <th class="px-4 py-3">Status</th>
+            <th class="px-4 py-3 text-right">Quick Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for item in items %}
+          {% set is_low = item.stock_qty <= item.min_qty %}
+          <tr class="hover:bg-slate-50/70">
+            <td class="px-4 py-3">
+              <p class="font-semibold text-slate-900">{{ item.name }}</p>
+              <p class="text-[11px] text-slate-400">Unit cost: PKR {{ "{:,.0f}".format(item.unit_cost) }} / {{ item.unit }} · Min: {{ item.min_qty }}</p>
+            </td>
+            <td class="num px-4 py-3 font-semibold text-slate-900">{{ item.stock_qty }} {{ item.unit }}</td>
+            <td class="px-4 py-3">
+              {% if is_low %}
+              <span class="rounded-md bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">Low Stock</span>
+              {% else %}
+              <span class="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">In Stock</span>
+              {% endif %}
+            </td>
+            <td class="px-4 py-3 text-right">
+              <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
+                {% if current_user.role in ('admin', 'manager') %}
+                <form action="/inventory/restock/{{ item.id }}" method="POST" class="inline-flex items-center gap-1">
+                  <input type="hidden" name="_csrf_token" value="{{ csrf_token }}" />
+                  <input type="number" name="qty" min="0.5" step="any" value="10" class="w-14 rounded-lg border border-slate-300 px-2 py-1 text-center text-xs" />
+                  <select name="status" class="rounded-lg border border-slate-300 bg-slate-50 px-1.5 py-1 text-xs">
+                    <option value="Paid">Paid</option>
+                    <option value="Pending">Udhaar</option>
+                  </select>
+                  <button type="submit" class="rounded-lg bg-orange-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-orange-700">
+                    + Restock
+                  </button>
+                </form>
+                {% endif %}
+
+                <form action="/inventory/consume/{{ item.id }}" method="POST" class="inline-flex items-center gap-1">
+                  <input type="hidden" name="_csrf_token" value="{{ csrf_token }}" />
+                  <input type="hidden" name="qty" value="2" />
+                  <button type="submit" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50">
+                    -2 {{ item.unit }}
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if current_user.role in ('admin', 'manager') %}
+  <section class="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <h2 class="text-sm font-bold text-slate-900">Add Ingredient</h2>
+    <p class="mt-0.5 text-xs text-slate-500">Track a new kitchen item with low-stock threshold alerts.</p>
+
+    <form action="/inventory/add" method="POST" class="mt-4 space-y-3.5">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token }}" />
+      <div>
+        <label class="block text-xs font-medium text-slate-700">Ingredient Name</label>
+        <input type="text" name="name" required placeholder="e.g. Cooking Oil" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-orange-600 focus:outline-none" />
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label class="block text-xs font-medium text-slate-700">Unit</label>
+          <select name="unit" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-orange-600 focus:outline-none">
+            <option value="kg">kg</option>
+            <option value="L">L (Liters)</option>
+            <option value="pcs">pcs</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700">Unit Cost (PKR)</label>
+          <input type="number" name="unit_cost" min="1" step="any" required placeholder="520" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-orange-600 focus:outline-none" />
+        </div>
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label class="block text-xs font-medium text-slate-700">Opening Stock</label>
+          <input type="number" name="stock_qty" min="0.1" step="any" required placeholder="20" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-orange-600 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700">Low-Stock Alert At</label>
+          <input type="number" name="min_qty" min="0.1" step="any" required placeholder="10" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-orange-600 focus:outline-none" />
+        </div>
+      </div>
+
+      <button type="submit" class="w-full rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-700">
+        Add to Inventory
+      </button>
+    </form>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

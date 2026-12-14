@@ -1,0 +1,101 @@
+{% extends "_layout.html" %}
+{% block title %}Menu &amp; Pricing{% endblock %}
+{% block header_title %}Menu &amp; Dish Pricing{% endblock %}
+
+{% block content %}
+<div class="grid gap-5 lg:grid-cols-[1.25fr_0.75fr]">
+  <!-- Menu Table -->
+  <section class="min-w-0 rounded-xl border border-slate-200 bg-white p-5">
+    <div class="flex items-center justify-between">
+      <div>
+        <h2 class="text-sm font-bold text-slate-900">Active Menu</h2>
+        <p class="mt-0.5 text-xs text-slate-500">Dishes marked Available appear in the POS terminal.</p>
+      </div>
+      <span class="font-mono text-xs font-semibold text-slate-500">{{ items|length }} items</span>
+    </div>
+
+    <div class="mt-4 overflow-x-auto rounded-lg border border-slate-200">
+      <table class="w-full text-left text-xs">
+        <thead class="border-b border-slate-200 bg-slate-50 text-slate-500">
+          <tr>
+            <th class="px-3.5 py-2.5 font-medium">Dish</th>
+            <th class="px-3.5 py-2.5 font-medium">Category</th>
+            <th class="px-3.5 py-2.5 font-medium text-right">Price</th>
+            <th class="px-3.5 py-2.5 font-medium">Status</th>
+            {% if current_user.role == 'admin' %}
+            <th class="px-3.5 py-2.5 font-medium text-right">Actions</th>
+            {% endif %}
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for item in items %}
+          <tr>
+            <td class="px-3.5 py-2.5 font-semibold text-slate-900">{{ item.name }}</td>
+            <td class="px-3.5 py-2.5 text-slate-600">{{ item.category }}</td>
+            <td class="num px-3.5 py-2.5 text-right font-mono font-semibold text-slate-900">PKR {{ "{:,.0f}".format(item.price) }}</td>
+            <td class="px-3.5 py-2.5">
+              <span class="rounded px-2 py-0.5 text-[10px] font-semibold {{ 'bg-emerald-50 text-emerald-700' if item.available else 'bg-slate-100 text-slate-500' }}">
+                {{ 'Available' if item.available else 'Sold Out' }}
+              </span>
+            </td>
+            {% if current_user.role == 'admin' %}
+            <td class="px-3.5 py-2.5 text-right">
+              <div class="inline-flex items-center gap-2">
+                <form action="/menu/toggle/{{ item.id }}" method="POST">
+                  <input type="hidden" name="_csrf_token" value="{{ csrf_token }}" />
+                  <button type="submit" class="text-[11px] font-semibold text-slate-700 hover:underline">
+                    {{ 'Mark Sold Out' if item.available else 'Enable' }}
+                  </button>
+                </form>
+                <form action="/menu/delete/{{ item.id }}" method="POST">
+                  <input type="hidden" name="_csrf_token" value="{{ csrf_token }}" />
+                  <button type="submit" class="text-[11px] font-medium text-rose-600 hover:underline">Delete</button>
+                </form>
+              </div>
+            </td>
+            {% endif %}
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="5" class="px-4 py-8 text-center text-slate-400">No dishes added yet.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Add Dish Form -->
+  {% if current_user.role == 'admin' %}
+  <section class="rounded-xl border border-slate-200 bg-white p-5">
+    <h2 class="text-sm font-bold text-slate-900">Add Menu Item</h2>
+    <p class="mt-0.5 text-xs text-slate-500">Add a dish or drink to your POS terminal.</p>
+
+    <form action="/menu" method="POST" class="mt-4 space-y-3.5">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token }}" />
+      <div>
+        <label class="block text-xs font-medium text-slate-700">Dish Name</label>
+        <input type="text" name="name" required placeholder="e.g. Chicken Tikka Karahi" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none" />
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-700">Category</label>
+        <select name="category" class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-slate-900 focus:outline-none">
+          <option value="Karahi & Handi">Karahi &amp; Handi</option>
+          <option value="BBQ">BBQ</option>
+          <option value="Rice & Biryani">Rice &amp; Biryani</option>
+          <option value="Sides & Naan">Sides &amp; Naan</option>
+          <option value="Drinks">Drinks</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-700">Price (PKR)</label>
+        <input type="number" name="price" min="1" step="any" required placeholder="1850" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none" />
+      </div>
+      <button type="submit" class="w-full rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700">
+        Add Dish to Menu
+      </button>
+    </form>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

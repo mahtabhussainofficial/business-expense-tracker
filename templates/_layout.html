@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}ServeFlow{% endblock %} — {{ company_name }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Roboto', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
+            mono: ['Roboto', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    .num { font-variant-numeric: tabular-nums; }
+    @media print {
+      aside, header, .no-print { display: none !important; }
+      body { background: #fff !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen overflow-x-hidden bg-[#F8FAFC] font-sans text-slate-800 antialiased">
+  {% set role = current_user.role if current_user else 'staff' %}
+  <div class="flex min-h-screen w-full">
+    <!-- Clean Light SaaS Sidebar -->
+    <aside class="hidden w-64 shrink-0 flex-col justify-between border-r border-slate-200 bg-white p-5 lg:flex">
+      <div>
+        <!-- Brand Logo -->
+        <a href="/" class="flex items-center gap-3 px-2 py-1">
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-600 text-white shadow-sm">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 17h18" />
+              <path d="M5 17a7 7 0 0 1 14 0" />
+              <path d="M12 7V4" />
+              <path d="M10 4h4" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <p class="truncate text-base font-bold tracking-tight text-slate-900">ServeFlow</p>
+            <p class="truncate text-[11px] font-medium text-slate-400">Restaurant POS &amp; Ops</p>
+          </div>
+        </a>
+
+        <p class="mt-7 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Daily Operations</p>
+        <nav class="mt-2 space-y-1 text-sm font-medium">
+          {% if role in ('admin', 'manager', 'cashier', 'staff') %}
+          <a href="/" class="flex items-center gap-3 rounded-xl px-3 py-2.5 transition {{ 'bg-orange-50 text-orange-700 font-semibold' if active_nav == 'overview' else 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+            <span>Overview</span>
+          </a>
+          {% endif %}
+
+          {% if role != 'kitchen' %}
+          <a href="/pos" class="flex items-center justify-between rounded-xl px-3 py-2.5 transition {{ 'bg-orange-50 text-orange-700 font-semibold' if active_nav == 'pos' else 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+            <span class="flex items-center gap-3">
+              <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="14" x="3" y="4" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="18" y2="21"/></svg>
+              <span>POS &amp; Tables</span>
+            </span>
+            {% if open_tables_badge > 0 %}
+            <span class="rounded-full bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-700">{{ open_tables_badge }}</span>
+            {% endif %}
+          </a>
+          {% endif %}
+
+          <a href="/kds" class="flex items-center justify-between rounded-xl px-3 py-2.5 transition {{ 'bg-orange-50 text-orange-700 font-semibold' if active_nav == 'kds' else 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+            <span class="flex items-center gap-3">
+              <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4"/><path d="m16.2 7.8 2.9-2.9"/><path d="M18 12h4"/><path d="m16.2 16.2 2.9 2.9"/><path d="M12 18v4"/><path d="m4.9 19.1 2.9-2.9"/><path d="M2 12h4"/><path d="m4.9 4.9 2.9 2.9"/></svg>
+              <span>Kitchen Screen</span>
+            </span>
+            {% if kds_badge > 0 %}
+            <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{{ kds_badge }}</span>
+            {% endif %}
+          </a>
+
+          {% if role != 'kitchen' %}
+          <a href="/menu" class="flex items-center gap-3 rounded-xl px-3 py-2.5 transition {{ 'bg-orange-50 text-orange-700 font-semibold' if active_nav == 'menu' else 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+            <span>Menu &amp; Prices</span>
+          </a>
+          {% endif %}
+
+          {% if role in ('admin', 'manager', 'cashier', 'staff') %}
+          <a href="/inventory" class="flex items-center justify-between rounded-xl px-3 py-2.5 transition {{ 'bg-orange-50 text-orange-700 font-semibold' if active_nav == 'inventory' else 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+            <span class="flex items-center gap-3">
+              <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+              <span>Kitchen Stock</span>
+            </span>
+            {% if low_stock_badge > 0 %}
+            <span class="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-700">{{ low_stock_badge }}</span>
+            {% endif %}
+          </a>
+          {% endif %}
+        </nav>
+
+        {% if role in ('admin', 'manager', 'cashier', 'staff') %}
+        <p class="mt-7 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Accounts &amp; Guests</p>
+        <nav class="mt-2 space-y-1 text-sm font-medium">
+          <a href="/customers" class="flex items-center gap-3 rounded-xl px-3 py-2.5 transition {{ 'bg-orange-50 text-orange-700 font-semibold' if active_nav == 'customers' else 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>Customers</span>
+          </a>
+          <a href="/closing" class="flex items-center gap-3 rounded-xl px-3 py-2.5 transition {{ 'bg-orange-50 text-orange-700 font-semibold' if active_nav == 'closing' else 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+            <span>Shift Closing</span>
+          </a>
+          <a href="/?filter=pending" class="flex items-center justify-between rounded-xl px-3 py-2.5 text-slate-600 transition hover:bg-slate-50 hover:text-slate-900">
+            <span class="flex items-center gap-3">
+              <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span>Unpaid Bills</span>
+            </span>
+            {% if pending_badge > 0 %}
+            <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{{ pending_badge }}</span>
+            {% endif %}
+          </a>
+          {% if role in ('admin', 'manager') %}
+          <a href="/audit" class="flex items-center gap-3 rounded-xl px-3 py-2.5 transition {{ 'bg-orange-50 text-orange-700 font-semibold' if active_nav == 'audit' else 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
+            <span>Activity Logs</span>
+          </a>
+          {% endif %}
+          {% if role == 'admin' %}
+          <a href="/add_staff" class="flex items-center gap-3 rounded-xl px-3 py-2.5 transition {{ 'bg-orange-50 text-orange-700 font-semibold' if active_nav == 'staff' else 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" x2="20" y1="8" y2="14"/><line x1="23" x2="17" y1="11" y2="11"/></svg>
+            <span>Team &amp; Roles</span>
+          </a>
+          {% endif %}
+        </nav>
+        {% endif %}
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
+        <p class="truncate font-semibold text-slate-900">{{ company_name }}</p>
+        <p class="mt-0.5 truncate text-slate-500">{{ current_user.name }}</p>
+        <span class="mt-2 inline-block rounded-md bg-white px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-orange-700 shadow-xs">
+          {{ role }}
+        </span>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header class="sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:px-7">
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-600 text-white lg:hidden">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17h18"/><path d="M5 17a7 7 0 0 1 14 0"/><path d="M12 7V4"/></svg>
+            </div>
+            <h1 class="truncate text-base font-bold text-slate-900 sm:text-lg">{% block header_title %}{{ company_name }}{% endblock %}</h1>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+            <div class="flex items-center gap-1 lg:hidden">
+              {% if role in ('admin', 'manager', 'cashier', 'staff') %}
+              <a href="/" class="rounded-lg px-2.5 py-1.5 font-medium {{ 'bg-orange-600 text-white' if active_nav == 'overview' else 'bg-slate-100 text-slate-700' }}">Home</a>
+              {% endif %}
+              {% if role != 'kitchen' %}
+              <a href="/pos" class="rounded-lg px-2.5 py-1.5 font-medium {{ 'bg-orange-600 text-white' if active_nav == 'pos' else 'bg-slate-100 text-slate-700' }}">POS</a>
+              {% endif %}
+              <a href="/kds" class="rounded-lg px-2.5 py-1.5 font-medium {{ 'bg-orange-600 text-white' if active_nav == 'kds' else 'bg-slate-100 text-slate-700' }}">KDS</a>
+              {% if role in ('admin', 'manager', 'cashier', 'staff') %}
+              <a href="/inventory" class="rounded-lg px-2.5 py-1.5 font-medium {{ 'bg-orange-600 text-white' if active_nav == 'inventory' else 'bg-slate-100 text-slate-700' }}">Stock</a>
+              {% endif %}
+            </div>
+
+            {% if role != 'kitchen' %}
+            <a href="/pos" class="hidden rounded-xl bg-orange-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-orange-700 sm:inline-flex">
+              + New POS Order
+            </a>
+            {% endif %}
+            <a href="/export_csv" class="hidden rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:inline-flex">
+              Export CSV
+            </a>
+            <form action="/logout" method="POST">
+              <input type="hidden" name="_csrf_token" value="{{ csrf_token }}" />
+              <button type="submit" class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50">
+                Logout
+              </button>
+            </form>
+          </div>
+        </div>
+      </header>
+
+      <main class="mx-auto w-full min-w-0 max-w-7xl space-y-6 px-4 py-6 sm:px-7">
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+          <div class="no-print rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">
+            {{ messages[0] }}
+          </div>
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
