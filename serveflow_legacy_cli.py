@@ -1,20 +1,19 @@
-import _json
 import json
 import os
 from datetime import datetime
 
-FILE_NAME = "expenses_data._json"
+FILE_NAME = "legacy_expenses_data.json"
+
 
 # --- File Handling ---
 def load_data():
     if os.path.exists(FILE_NAME):
-        with open(FILE_NAME, 'r') as file:
+        with open(FILE_NAME, "r", encoding="utf-8") as file:
             return json.load(file)
-    # Agar file nahi hai to hum ek empty structure return karenge
     return {"transactions": []}
 
 def save_data(data):
-    with open(FILE_NAME, 'w') as file:
+    with open(FILE_NAME, "w", encoding="utf-8") as file:
         json.dump(data, file, indent=4)
 
 # --- Features ---
@@ -106,7 +105,7 @@ def main():
     data = load_data()
     
     while True:
-        print("=== EXPENSE TRACKER ===")
+        print("=== Legacy CLI (demo data) ===")
         print("1. Add Income")
         print("2. Add Expense")
         print("3. View Financial Summary (Balance)")
@@ -127,7 +126,7 @@ def main():
         elif choice == '5':
             view_all(data)
         elif choice == '6':
-            print("Data Saved. Good bye!")
+            print("Data saved. Goodbye!")
             break
         else:
             print("Invalid choice. Try again.\n")

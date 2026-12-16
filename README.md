@@ -62,13 +62,15 @@ The repository also includes a small standalone CLI utility (`EXPENSE_TRACER.PY`
 ```text
 .
 ├── flask_app.py                 # Main Flask application (routes, models, demo seed, CSV export, etc.)
-├── EXPENSE_TRACER.PY            # Standalone CLI expense/income tracker (JSON file storage)
+├── serveflow_legacy_cli.py      # Legacy standalone CLI demo (JSON file storage; not the web app)
+├── serveflow_legacy_cli.md      # Notes for the legacy CLI script
 ├── requirements.txt             # Python dependencies
 ├── vercel.json                  # Vercel deployment configuration
 ├── .env.example                 # Example environment variables
 ├── templates/                   # Jinja2 templates (dashboard, POS, KDS, inventory, etc.)
 ├── instance/                    # Local instance data (if used by Flask/SQLite conventions)
-└── expenses_data._json          # Data file used by the CLI tracker (legacy/alternate naming)
+├── legacy_expenses_data.json            # Sample data file for the legacy CLI script
+└── legacy_expenses_data_copy.json       # Sample data file for the legacy CLI script (copy)
 ```
 
 ---
@@ -148,14 +150,14 @@ Configured via environment / `.env` (loaded with `python-dotenv`).
 
 ---
 
-## Legacy CLI Script (`EXPENSE_TRACER.PY`)
+## Legacy CLI Script (`serveflow_legacy_cli.py`)
 
 This repo also includes an older terminal script kept for reference. It is **not** part of ServeFlow (the web app) and does not share its database.
 
 Run:
 
 ```powershell
-python EXPENSE_TRACER.PY
+python serveflow_legacy_cli.py
 ```
 
 > Use the ServeFlow web app (`flask_app.py`) for POS, inventory, ledger, and operations.
