@@ -82,7 +82,7 @@ The repository also includes a small standalone CLI utility (`EXPENSE_TRACER.PY`
 ### 1) Clone and enter the project
 
 ```powershell
-cd "D:\Desktop\abramsoft\PYTHON PROJECTS\EXPENSE TRACKER"
+cd serveFlow-restaurant-POS-Ops
 ```
 
 ### 2) Create and activate a virtual environment
@@ -148,9 +148,9 @@ Configured via environment / `.env` (loaded with `python-dotenv`).
 
 ---
 
-## Standalone CLI Utility (`EXPENSE_TRACER.PY`)
+## Legacy CLI Script (`EXPENSE_TRACER.PY`)
 
-This repo also includes a simple terminal-based income/expense tracker that reads/writes JSON (the script references a JSON data file such as `expenses_data._json` / related files in the repo).
+This repo also includes an older terminal script kept for reference. It is **not** part of ServeFlow (the web app) and does not share its database.
 
 Run:
 
@@ -158,7 +158,7 @@ Run:
 python EXPENSE_TRACER.PY
 ```
 
-> This CLI tool is separate from the Flask web app and does not share the same database.
+> Use the ServeFlow web app (`flask_app.py`) for POS, inventory, ledger, and operations.
 
 ---
 
