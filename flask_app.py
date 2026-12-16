@@ -47,7 +47,7 @@ app.config.update(
 )
 
 default_db = (
-    f"sqlite:///{os.path.join(tempfile.gettempdir(), 'tableledger_v4.db')}"
+    f"sqlite:///{os.path.join(tempfile.gettempdir(), 'serveflow_v4.db')}"
     if os.environ.get("VERCEL")
     else "sqlite:///database.db"
 )
@@ -239,7 +239,7 @@ def _seed_company_defaults(company_id: int) -> None:
 
 
 def ensure_demo_company() -> User:
-    demo_email = "demo@tableledger.app"
+    demo_email = "demo@serveflow.app"
     existing = User.query.filter_by(email=demo_email).first()
     if existing:
         return existing
@@ -249,8 +249,8 @@ def ensure_demo_company() -> User:
     db.session.flush()
 
     admin_user = User(name="Mehtab (Owner)", email=demo_email, password=generate_password_hash(secrets.token_urlsafe(24)), role="admin", company_id=company.id)
-    cashier_user = User(name="Bilal (Cashier)", email="cashier@tableledger.app", password=generate_password_hash(secrets.token_urlsafe(24)), role="cashier", company_id=company.id)
-    chef_user = User(name="Usman (Head Chef)", email="kitchen@tableledger.app", password=generate_password_hash(secrets.token_urlsafe(24)), role="kitchen", company_id=company.id)
+    cashier_user = User(name="Bilal (Cashier)", email="cashier@serveflow.app", password=generate_password_hash(secrets.token_urlsafe(24)), role="cashier", company_id=company.id)
+    chef_user = User(name="Usman (Head Chef)", email="kitchen@serveflow.app", password=generate_password_hash(secrets.token_urlsafe(24)), role="kitchen", company_id=company.id)
     db.session.add_all([admin_user, cashier_user, chef_user])
     db.session.flush()
 
@@ -373,7 +373,7 @@ def send_login_alert(user_name: str, user_email: str) -> None:
         msg["Subject"] = "Security Alert: New Login"
         msg["From"] = sender_email
         msg["To"] = user_email
-        msg.attach(MIMEText(f"<h3>Hello {html.escape(user_name)},</h3><p>New login detected on TableLedger.</p>", "html"))
+        msg.attach(MIMEText(f"<h3>Hello {html.escape(user_name)},</h3><p>New login detected on ServeFlow.</p>", "html"))
         with smtplib.SMTP(SMTP_SERVER, SMTP_PORT, timeout=10) as server:
             server.starttls(context=ssl.create_default_context())
             server.login(sender_email, sender_password)
